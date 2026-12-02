@@ -159,6 +159,9 @@ How AI governance is built into the code is explained in [AI_GOVERNANCE.md](AI_G
    aws configure
    ```
 
+*To put it online on Streamlit Community Cloud, with a password, a daily AI limit and a least-privilege AWS user,
+see [docs/DEPLOY.md](docs/DEPLOY.md).*
+
 4. *(Optional)* Create the safety guardrail in your AWS account, then put the two printed
    values in `.env`. Without them, the app simply runs without the guardrail:
 

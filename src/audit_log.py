@@ -36,6 +36,12 @@ def log_event(event: str, **details) -> None:
         file.write(json.dumps(record) + "\n")
 
 
+def count_today(event: str) -> int:
+    """Count how many times an event happened today (UTC). Used for the daily AI limit."""
+    today = datetime.now(timezone.utc).date().isoformat()  # Like "2026-12-02"
+    return sum(1 for e in read_events(limit=1_000_000) if e["event"] == event and e["time"].startswith(today))
+
+
 def read_events(limit: int = 200) -> list[dict]:
     """Return the newest events first, up to the limit."""
     if not LOG_FILE.exists():

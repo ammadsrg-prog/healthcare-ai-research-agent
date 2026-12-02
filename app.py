@@ -2,13 +2,15 @@
 The web page. Start it with:  streamlit run app.py
 """
 
+import hmac
+
 import requests
 import streamlit as st
 from botocore.exceptions import BotoCoreError, ClientError
 
-from config.settings import BEDROCK_GUARDRAIL_ID
+from config.settings import APP_PASSWORD, BEDROCK_GUARDRAIL_ID, MAX_AI_CALLS_PER_DAY
 from src.analyzer import compare_papers
-from src.bedrock_client import GuardrailBlockedError
+from src.bedrock_client import DailyLimitError, GuardrailBlockedError
 from src.audit_log import log_event, read_events
 from src.gap_checker import check_gaps
 from src.openalex_client import search_papers
@@ -63,7 +65,25 @@ with st.sidebar:
     st.caption("🚩 Retracted (withdrawn) papers are flagged and never summarized.")
     if BEDROCK_GUARDRAIL_ID:
         st.caption("🛡️ Amazon Bedrock Guardrails is on: it checks the papers and every AI answer.")
+    st.caption(f"💷 AI use is limited to {MAX_AI_CALLS_PER_DAY} calls a day, to keep costs safe.")
     st.caption("Papers: OpenAlex · AI: Amazon Bedrock")
+
+# Password screen for the online version: only people with the password can use the app (and its paid AI).
+# On your computer APP_PASSWORD is empty, so this is skipped.
+if APP_PASSWORD and not st.session_state.get("unlocked"):
+    with st.form("password_form"):
+        st.markdown("🔒 **This demo is password-protected**, because it uses a paid AI service.")
+        st.caption("Recruiters and interviewers: please ask Ammad for the password.")
+        typed = st.text_input("Password", type="password")
+        if st.form_submit_button("Enter", type="primary"):
+            # compare_digest compares safely, without leaking hints through timing
+            if hmac.compare_digest(typed.encode(), APP_PASSWORD.encode()):
+                st.session_state.unlocked = True
+                st.rerun()
+            else:
+                log_event("password_failed")
+                st.error("Wrong password.")
+    st.stop()  # Show nothing else until the password is right
 
 # Streamlit re-runs this whole file after every click, so we keep
 # results in session_state or they would disappear from the page.
@@ -206,6 +226,8 @@ with papers_tab:
                     st.rerun()
                 except (ClientError, BotoCoreError):
                     st.error("Could not reach the AI. Please wait a moment and try again.")
+                except DailyLimitError as message:
+                    st.warning(str(message), icon=":material/hourglass_top:")
                 except GuardrailBlockedError as reasons:
                     st.error(f"Blocked by the AWS safety guardrail ({reasons}).", icon=":material/shield:")
                 except RetractedPaperError:
@@ -232,6 +254,8 @@ with compare_tab:
             st.rerun()
         except (ClientError, BotoCoreError):
             st.error("Could not reach the AI. Please wait a moment and try again.")
+        except DailyLimitError as message:
+            st.warning(str(message), icon=":material/hourglass_top:")
         except GuardrailBlockedError as reasons:
             st.error(f"Blocked by the AWS safety guardrail ({reasons}).", icon=":material/shield:")
         except ValueError:
@@ -286,6 +310,8 @@ with gaps_tab:
             st.error("Could not reach the AI. Please wait a moment and try again.")
         except requests.RequestException:
             st.error("Could not reach OpenAlex to check the gaps. Please wait a moment and try again.")
+        except DailyLimitError as message:
+            st.warning(str(message), icon=":material/hourglass_top:")
         except GuardrailBlockedError as reasons:
             st.error(f"Blocked by the AWS safety guardrail ({reasons}).", icon=":material/shield:")
         except ValueError:

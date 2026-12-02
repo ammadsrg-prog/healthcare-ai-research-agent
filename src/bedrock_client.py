@@ -10,12 +10,22 @@ import time
 
 import boto3
 
-from config.settings import AWS_REGION, BEDROCK_GUARDRAIL_ID, BEDROCK_GUARDRAIL_VERSION, BEDROCK_MODEL_ID
-from src.audit_log import log_event
+from config.settings import (
+    AWS_REGION,
+    BEDROCK_GUARDRAIL_ID,
+    BEDROCK_GUARDRAIL_VERSION,
+    BEDROCK_MODEL_ID,
+    MAX_AI_CALLS_PER_DAY,
+)
+from src.audit_log import count_today, log_event
 
 
 class GuardrailBlockedError(Exception):
     """Raised when the Bedrock Guardrail blocks the question or the answer."""
+
+
+class DailyLimitError(Exception):
+    """Raised when today's AI calls reached MAX_AI_CALLS_PER_DAY, to protect against a big AWS bill."""
 
 
 def build_content(prompt: str, untrusted: str | None) -> list[dict]:
@@ -66,6 +76,11 @@ def ask_ai(prompt: str, max_tokens: int = 4000, task: str = "unknown", untrusted
     task says what the call is for (like "summarize"), so the audit log can show it.
     untrusted is the part of the prompt that came from outside (paper text), for the guardrail to check.
     """
+    # Cost protection: stop BEFORE calling AWS if today's limit is reached, so nothing is charged
+    if count_today("ai_call") >= MAX_AI_CALLS_PER_DAY:
+        log_event("daily_limit_reached", task=task, limit=MAX_AI_CALLS_PER_DAY)
+        raise DailyLimitError(f"The daily limit of {MAX_AI_CALLS_PER_DAY} AI calls was reached. Please try again tomorrow.")
+
     client = boto3.client("bedrock-runtime", region_name=AWS_REGION)
     request = {
         "modelId": BEDROCK_MODEL_ID,

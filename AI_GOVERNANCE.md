@@ -163,6 +163,9 @@ The controls above are the kind of technical measures that governance frameworks
 | **Risk management** (for example, the NIST AI RMF: Govern, Map, Measure, Manage) | Known risks (privacy, injection, retracted science, harmful output) identified, measured with tests, and managed with controls |
 | **Human oversight and transparency** | Users see sources, repaired queries and warnings; the app does not give medical advice |
 
+For a formal assessment (EU AI Act risk category, risk register with likelihood and impact,
+prioritised controls and a test plan), see [docs/GOVERNANCE_ASSESSMENT.md](docs/GOVERNANCE_ASSESSMENT.md).
+
 ## Known limits and next steps
 
 - Pattern-based checks (PII, injection) only catch known patterns; Bedrock Guardrails is the backup.
