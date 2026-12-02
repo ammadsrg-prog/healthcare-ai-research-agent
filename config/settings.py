@@ -27,6 +27,8 @@ def copy_streamlit_secrets() -> None:
     """On Streamlit Cloud, copy settings from the Secrets box into the environment.
 
     Then the rest of the app, and boto3, find them exactly as they find .env values.
+    The Secrets box always wins: Streamlit can leave an old value in the environment,
+    so changing a secret (like removing the password) must replace it.
     On your computer there is no Secrets box, so nothing happens.
     """
     try:
@@ -36,7 +38,7 @@ def copy_streamlit_secrets() -> None:
     except Exception:  # No secrets file, or not running inside Streamlit
         return
     for name in SETTING_NAMES:
-        if name in secrets and not os.getenv(name):
+        if name in secrets:
             os.environ[name] = str(secrets[name])
 
 
