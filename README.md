@@ -6,6 +6,11 @@ and then **checks each gap against real research** before trusting it.
 
 Built with **Python**, **Streamlit**, **Amazon Bedrock** (Converse API and Guardrails) and the **OpenAlex** API.
 
+[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://healthcare-ai-research-agent.streamlit.app)
+
+🌐 **Live demo: [healthcare-ai-research-agent.streamlit.app](https://healthcare-ai-research-agent.streamlit.app)**
+(AI use is capped at 100 calls a day to keep costs safe. If the demo is asleep, click "wake up" and wait about 30 seconds.)
+
 ![The Healthcare AI Research Agent](docs/images/overview.png)
 
 ---
@@ -228,7 +233,7 @@ docs/GOVERNANCE_ASSESSMENT.md  EU AI Act classification, risk register, controls
 - [x] Search repair in code
 - [x] Automated tests (61)
 - [ ] Real agent with tool use (the AI decides when to search)
-- [ ] Deploy online
+- [x] Deployed on Streamlit Community Cloud, with a daily AI limit and a least-privilege AWS user
 
 ---
 
